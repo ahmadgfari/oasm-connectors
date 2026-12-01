@@ -4,6 +4,7 @@ use (
 	.
 	./ports_scanner/nmap
 	./ports_scanner/rustscan
+	./sast/semgrep
 	./sca/trivy
 	./sdk
 	./secrets/gitleaks

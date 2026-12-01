@@ -1,0 +1,89 @@
+# connector image (SDK + semgrep) — built from ./Dockerfile on the official semgrep image
+name: Semgrep - Static Analysis
+slug: semgrep
+version: 1.187.0
+image: ghcr.io/oasm-platform/connector-semgrep:1.187.0
+author: 'oasm'
+pricingTier: [free]
+homepage: 'https://semgrep.dev'
+repositoryUrl: 'https://github.com/oasm-platform/oasm-connectors'
+supportUrl: 'https://github.com/oasm-platform/oasm-connectors/issues'
+shortDescription: 'Finds insecure code patterns in Git repositories'
+description: 'Runs Semgrep Community Edition static analysis on every repository of a Git organization: injection, SSRF, unsafe deserialization, weak crypto, insecure framework settings and more, across 30+ languages. Rules come from the Semgrep registry (p/default unless the profile names other packs). Metrics are disabled; source code never leaves the worker.'
+capabilities:
+  - name: sast
+    targetTypes: [git_org]
+    inputs: [repository]
+    produces: [vulnerability]
+    # Filled by the platform for each repository (sdk/gitrepo contract).
+    inputsSchema:
+      type: object
+      required: [repository]
+      properties:
+        repository:
+          type: string
+          format: uri
+          title: Repository
+          description: 'https clone URL of the repository to scan.'
+          examples: [https://github.com/acme/web]
+        ref:
+          type: string
+          title: Ref
+          description: 'Branch, tag or commit to scan. Empty scans the default branch.'
+        username:
+          type: string
+          title: Username
+          description: 'HTTP user for private repositories.'
+        token:
+          type: string
+          title: Token
+          description: 'Access token for private repositories.'
+          ui:widget: password
+      additionalProperties: false
+agentTool: true
+configSchema:
+  type: object
+  additionalProperties: false
+  properties:
+    rules:
+      type: array
+      items: {type: string}
+      default: [p/default]
+      title: Rule packs
+      description: 'Semgrep --config values: registry packs such as p/default, p/owasp-top-ten, p/golang, p/javascript, p/php.'
+    exclude:
+      type: array
+      items: {type: string}
+      default: [node_modules, vendor, Pods, bower_components, dist, build, '*.min.js', '*.bundle.js']
+      title: Exclude paths
+      description: 'Path globs skipped by the scan (vendored and generated code).'
+    minSeverity:
+      type: string
+      enum: [info, low, medium, high, critical]
+      default: info
+      title: Minimum severity
+      description: 'Drop findings below this severity.'
+    jobs:
+      type: integer
+      default: 1
+      minimum: 1
+      maximum: 8
+      title: Jobs
+      description: 'Parallel semgrep processes per repository.'
+    maxTargetBytes:
+      type: integer
+      default: 1000000
+      minimum: 1000
+      title: Max file size (bytes)
+      description: 'Files larger than this are skipped (minified bundles, generated code).'
+    timeoutSeconds:
+      type: integer
+      default: 10
+      minimum: 1
+      maximum: 300
+      title: Rule timeout (s)
+      description: 'Time limit for one rule on one file.'
+resourceDefaults:
+  cpu: 1000m
+  memory: 2048Mi
+  timeoutSeconds: 1800
