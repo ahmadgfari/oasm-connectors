@@ -52,6 +52,14 @@ func New(c *connector.Connector) *Runtime {
 // Main is a connector binary's whole main(): run the adapter against the
 // Worker until the stream closes, exiting non-zero on failure.
 func Main(name string, a connector.Adapter) {
+	// An image may point TMPDIR at a persisted volume (oasm.persist) instead
+	// of the worker's small /tmp tmpfs; a volume created before the directory
+	// was added to the image does not have it yet.
+	if dir := os.Getenv("TMPDIR"); dir != "" {
+		if err := os.MkdirAll(dir, 0o700); err != nil {
+			log.Fatalf("%s connector: create TMPDIR %s: %v", name, dir, err)
+		}
+	}
 	if err := New(connector.New(a)).Run(context.Background()); err != nil {
 		log.Fatalf("%s connector: %v", name, err)
 	}

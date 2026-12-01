@@ -46,12 +46,18 @@ FROM zricethezav/gitleaks:v8.30.1 AS runtime
 # the first build saw long after a fix is published.
 USER root
 RUN apk update --no-cache && apk upgrade --no-cache \
- && adduser -D -H -u 10001 connector
+ && adduser -D -H -u 10001 connector \
+ && mkdir -p /var/lib/oasm-gitleaks && chown connector:connector /var/lib/oasm-gitleaks
 COPY --from=builder /out/connector /usr/local/bin/connector
 COPY --from=builder /out/gitleaks /usr/bin/gitleaks
 USER connector
+# Checkouts and reports go to a persisted volume, not the worker's 256 MB /tmp
+# tmpfs: large repositories do not fit there ("unable to write file",
+# "Out of diskspace"). Each job uses its own temp dir and removes it.
+LABEL oasm.persist="/var/lib/oasm-gitleaks"
 # The worker also pins HOME/XDG_CACHE_HOME under /tmp; git needs a writable
 # HOME for its global config lookups.
 ENV HOME=/tmp \
+    TMPDIR=/var/lib/oasm-gitleaks/tmp \
     GITLEAKS_BIN=/usr/bin/gitleaks
 ENTRYPOINT ["/usr/local/bin/connector"]

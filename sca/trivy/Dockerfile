@@ -30,7 +30,11 @@ USER connector
 LABEL oasm.persist="/var/cache/oasm-trivy"
 # The worker also pins HOME/XDG_CACHE_HOME under /tmp; git needs a writable
 # HOME for its global config lookups.
+# Checkouts and reports also go to that volume rather than the 256 MB /tmp
+# tmpfs (large repositories failed with "Out of diskspace"). Not under
+# tmp/: db.go owns and wipes <cache>/tmp on every DB refresh.
 ENV HOME=/tmp \
+    TMPDIR=/var/cache/oasm-trivy/oasm-work \
     TRIVY_CACHE_DIR=/var/cache/oasm-trivy \
     TRIVY_BIN=/usr/local/bin/trivy
 ENTRYPOINT ["/usr/local/bin/connector"]
